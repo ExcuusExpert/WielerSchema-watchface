@@ -1,0 +1,28 @@
+<resources>
+  <settings>
+    <setting propertyKey="@Properties.Metric1" title="@Strings.Metric1Title">
+      <settingConfig type="list">
+        <listEntry value="0">@Strings.MHeart</listEntry>
+        <listEntry value="1">@Strings.MBody</listEntry>
+        <listEntry value="2">@Strings.MSteps</listEntry>
+        <listEntry value="3">@Strings.MBattery</listEntry>
+        <listEntry value="4">@Strings.MStress</listEntry>
+        <listEntry value="5">@Strings.MCal</listEntry>
+        <listEntry value="6">@Strings.MDist</listEntry>
+        <listEntry value="7">@Strings.MNone</listEntry>
+      </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.Metric2" title="@Strings.Metric2Title">
+      <settingConfig type="list">
+        <listEntry value="0">@Strings.MHeart</listEntry>
+        <listEntry value="1">@Strings.MBody</listEntry>
+        <listEntry value="2">@Strings.MSteps</listEntry>
+        <listEntry value="3">@Strings.MBattery</listEntry>
+        <listEntry value="4">@Strings.MStress</listEntry>
+        <listEntry value="5">@Strings.MCal</listEntry>
+        <listEntry value="6">@Strings.MDist</listEntry>
+        <listEntry value="7">@Strings.MNone</listEntry>
+      </settingConfig>
+    </setting>
+  </settings>
+</resources>

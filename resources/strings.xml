@@ -1,0 +1,15 @@
+<resources>
+  <strings>
+    <string id="AppName">WielerSchema Face</string>
+    <string id="Metric1Title">Metric left</string>
+    <string id="Metric2Title">Metric right</string>
+    <string id="MHeart">Heart rate</string>
+    <string id="MBody">Body Battery</string>
+    <string id="MSteps">Steps</string>
+    <string id="MBattery">Watch battery</string>
+    <string id="MStress">Stress</string>
+    <string id="MCal">Calories</string>
+    <string id="MDist">Distance today</string>
+    <string id="MNone">Nothing</string>
+  </strings>
+</resources>
