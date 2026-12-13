@@ -1,0 +1,20 @@
+name: Bouw iq
+on: workflow_dispatch
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Key klaarzetten
+        env:
+          CIQ_DEVELOPER_KEY: ${{ secrets.CIQ_DEVELOPER_KEY }}
+        run: echo "$CIQ_DEVELOPER_KEY" | base64 -d > developer_key
+      - uses: blackshadev/garmin-connectiq-release-action@main
+        with:
+          projectJungle: ./monkey.jungle
+          developerKey: ./developer_key
+          outputPath: out/WielerSchemaFace.iq
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WielerSchemaFace-iq
+          path: out/WielerSchemaFace.iq
