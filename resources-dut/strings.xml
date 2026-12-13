@@ -1,0 +1,15 @@
+<resources>
+  <strings>
+    <string id="AppName">WielerSchema Face</string>
+    <string id="Metric1Title">Meting links</string>
+    <string id="Metric2Title">Meting rechts</string>
+    <string id="MHeart">Hartslag</string>
+    <string id="MBody">Body Battery</string>
+    <string id="MSteps">Stappen</string>
+    <string id="MBattery">Batterij horloge</string>
+    <string id="MStress">Stress</string>
+    <string id="MCal">Calorieën</string>
+    <string id="MDist">Afstand vandaag</string>
+    <string id="MNone">Niets</string>
+  </strings>
+</resources>
