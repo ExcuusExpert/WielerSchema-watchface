@@ -83,8 +83,8 @@ class WielerFaceView extends WatchUi.WatchFace {
         var state = Application.Storage.getValue("state");
         var key = Application.Storage.getValue("key");
         var fresh = state != null && state.equals("ok") && key != null && key == todayKey;
-        var workout as Dictionary or Null = fresh ? (Application.Storage.getValue("today") as Dictionary or Null) : null;
-        // Rand / profiel
+        var workout = fresh ? (Application.Storage.getValue("today") as Dictionary or Null) : null;
+// Rand / profiel
         if (workout != null) {
             drawProfile(dc, w, h, workout["b"], dim);
         } else {
