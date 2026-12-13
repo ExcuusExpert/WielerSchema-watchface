@@ -10,8 +10,8 @@ import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 // WielerSchema watch face
-// Rond: de training van vandaag loopt als staafdiagram om de rand (hoogte = zone, breedte = duur).
-// Vierkant: hetzelfde profiel als staafjes onderaan.
+// Stijl "etappeprofiel": bovenin logo en een statusregel (metric - datum - metric), dan de tijd, de titel met duur en de slogan.
+// Onderin staat de training van vandaag als bergprofiel over de hele breedte (breedte = duur, hoogte en kleur = zone).
 class WielerFaceView extends WatchUi.WatchFace {
     hidden var _sleep = false;
     hidden var _round = true;
@@ -77,79 +77,99 @@ class WielerFaceView extends WatchUi.WatchFace {
         dc.clear();
         if (dc has :setAntiAlias) { dc.setAntiAlias(true); }
 
-        var now = Time.now();
-        var info = Gregorian.info(now, Time.FORMAT_SHORT);
+        var info = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var todayKey = info.year * 10000 + info.month * 100 + info.day;
         var state = Application.Storage.getValue("state");
         var key = Application.Storage.getValue("key");
         var fresh = state != null && state.equals("ok") && key != null && key == todayKey;
         var workout = fresh ? (Application.Storage.getValue("today") as Dictionary or Null) : null;
-// Rand / profiel
-        if (workout != null) {
-            drawProfile(dc, w, h, workout["b"], dim);
-        } else {
-            drawRest(dc, w, h);
+
+        var fXt = Graphics.FONT_XTINY;
+        var fTitle = small ? Graphics.FONT_XTINY : Graphics.FONT_TINY;
+        var fTime = small ? Graphics.FONT_NUMBER_MILD : Graphics.FONT_NUMBER_HOT;
+        var fMet = small ? Graphics.FONT_TINY : Graphics.FONT_SMALL;
+
+        // Slaapstand met inbrandbescherming: alleen de tijd, in het midden
+        if (dim) {
+            drawTime(dc, cx, h / 2, fTime, true);
+            return;
         }
 
-        drawTime(dc, cx, h, small, dim);
-
-        if (dim) { return; }
-
-        // Indeling (als fractie van de schermhoogte): ronde en vierkante schermen
-        var yLogo = _round ? 0.075 : 0.02;
-        var yDate = _round ? 0.21 : 0.17;
-        var yMet = _round ? 0.625 : 0.565;
-        var yTitle = _round ? 0.70 : 0.635;
-        var yDet = _round ? 0.77 : 0.70;
-        var ySlogan = _round ? 0.875 : 0.785;
-        var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
-        var titleFont = small ? Graphics.FONT_TINY : Graphics.FONT_SMALL;
-        var maxW = (w * 0.64).toNumber();
+        // Hoogtes van het bovenste deel; het profiel krijgt de ruimte die overblijft
+        var hLogo = _logo == null ? 0 : _logo.getHeight();
+        var hRow = dc.getFontHeight(fMet);
+        var hTime = (dc.getFontHeight(fTime) * 0.8).toNumber();
+        var hTitle = dc.getFontHeight(fTitle);
+        var hSlog = dc.getFontHeight(fXt);
+        var sum = hLogo + hRow + hTime + hTitle + hSlog;
+        var top = (h * 0.06).toNumber();
+        var budget = (h * 0.64).toNumber() - top;
+        var gap = (budget - sum) / 4;
+        var maxGap = (h * 0.03).toNumber();
+        if (gap > maxGap) { gap = maxGap; }
+        if (gap < 2) { gap = 2; }
+        var y = top;
 
         // Logo
         if (_logo != null) {
-            dc.drawBitmap(cx - _logo.getWidth() / 2, (h * yLogo).toNumber(), _logo);
+            dc.drawBitmap(cx - _logo.getWidth() / 2, y, _logo);
         }
+        y += hLogo + gap;
 
-        // Datum
+        // Statusregel: metric - datum - metric
+        var c = Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER;
         var days = ["ZO", "MA", "DI", "WO", "DO", "VR", "ZA"];
         var months = ["JAN", "FEB", "MRT", "APR", "MEI", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
+        var rowY = y + hRow / 2;
+        var dx = (w * 0.27).toNumber();
+        drawMetric(dc, cx - dx, rowY, setting("Metric1", 0), small);
+        drawMetric(dc, cx + dx, rowY, setting("Metric2", 1), small);
         dc.setColor(0x9AA59E, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * yDate).toNumber(), Graphics.FONT_XTINY,
-            days[info.day_of_week - 1] + " " + info.day + " " + months[info.month - 1], c);
+        dc.drawText(cx, rowY, fXt, days[info.day_of_week - 1] + " " + info.day + " " + months[info.month - 1], c);
+        y += hRow + gap;
 
-        // Twee metrics, in te stellen in Garmin Connect
-        var dx = (w * 0.19).toNumber();
-        drawMetric(dc, cx - dx, (h * yMet).toNumber(), setting("Metric1", 0), small);
-        drawMetric(dc, cx + dx, (h * yMet).toNumber(), setting("Metric2", 1), small);
+        // Tijd
+        drawTime(dc, cx, y + hTime / 2, fTime, false);
+        y += hTime + gap;
 
-        // Trainingsinfo
-        var y1 = (h * yTitle).toNumber();
-        var y2 = (h * yDet).toNumber();
+        // Titel + duur
+        var titleY = y + hTitle / 2;
+        var stageTop = y + hTitle + gap + hSlog + gap;
+        var regionH = h - stageTop;
         if (state == null || state.equals("pair")) {
             var code = Application.Storage.getValue("code");
             dc.setColor(0x9AA59E, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y1, Graphics.FONT_XTINY, "wielerschema.me/garmin", c);
+            dc.drawText(cx, titleY, fXt, "wielerschema.me/garmin", c);
             dc.setColor(0xF4C430, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y2, titleFont, code == null ? "..." : code, c);
+            dc.drawText(cx, stageTop + regionH * 4 / 10, small ? Graphics.FONT_SMALL : Graphics.FONT_MEDIUM, code == null ? "..." : code, c);
         } else if (!fresh) {
             dc.setColor(0x9AA59E, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y1, Graphics.FONT_XTINY, "Synchroniseren...", c);
+            dc.drawText(cx, titleY, fXt, "Synchroniseren...", c);
         } else if (workout != null) {
+            var d = duration(workout["m"]);
+            var dw = dc.getTextWidthInPixels(d, fTitle);
+            var gt = (w * 0.03).toNumber();
+            var t = fit(dc, workout["t"], fTitle, (w * 0.8).toNumber() - dw - gt);
+            var tw = dc.getTextWidthInPixels(t, fTitle);
+            var x0 = cx - (tw + gt + dw) / 2;
+            var j = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y1, titleFont, fit(dc, workout["t"], titleFont, maxW), c);
+            dc.drawText(x0, titleY, fTitle, t, j);
             dc.setColor(0xF4C430, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y2, Graphics.FONT_XTINY, workout["m"] + " MIN · " + workout["z"], c);
+            dc.drawText(x0 + tw + gt, titleY, fTitle, d, j);
+            drawStage(dc, w, h, stageTop, workout["b"]);
         } else {
             dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y1, titleFont, "Rustdag", c);
-            dc.setColor(0x3FB06B, Graphics.COLOR_TRANSPARENT);
-            dc.drawText(cx, y2, Graphics.FONT_XTINY, "BENEN OMHOOG", c);
+            dc.drawText(cx, titleY, fTitle, "Rustdag", c);
+            dc.setColor(0x2C6A3A, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(0, h - 6, w, 6);
+            dc.drawText(cx, stageTop + regionH * 4 / 10, fXt, "BENEN OMHOOG", c);
         }
+        y += hTitle + gap;
 
         // Slogan
         dc.setColor(0x587D3E, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(cx, (h * ySlogan).toNumber(), Graphics.FONT_XTINY, "TRAIN MET EEN PLAN", c);
+        dc.drawText(cx, y + hSlog / 2, fXt, "TRAIN MET EEN PLAN", c);
     }
 
     hidden function setting(id, fallback) {
@@ -282,7 +302,7 @@ class WielerFaceView extends WatchUi.WatchFace {
     }
 
     // Uren wit, minuten in WielerSchema-geel
-    hidden function drawTime(dc, cx, h, small, dim) {
+    hidden function drawTime(dc, cx, yc, font, dim) {
         var t = System.getClockTime();
         var hour = t.hour;
         var is24 = System.getDeviceSettings().is24Hour;
@@ -292,77 +312,63 @@ class WielerFaceView extends WatchUi.WatchFace {
         }
         var hs = is24 ? hour.format("%02d") : hour.format("%d");
         var ms = t.min.format("%02d");
-        var font = small ? Graphics.FONT_NUMBER_MILD : Graphics.FONT_NUMBER_HOT;
         var wh = dc.getTextWidthInPixels(hs, font);
         var wc = dc.getTextWidthInPixels(":", font);
         var wm = dc.getTextWidthInPixels(ms, font);
         var x = cx - (wh + wc + wm) / 2;
-        var y = (h * (_round ? 0.43 : 0.37)).toNumber();
         var j = Graphics.TEXT_JUSTIFY_LEFT | Graphics.TEXT_JUSTIFY_VCENTER;
         dc.setColor(dim ? 0xB0B0B0 : Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x, y, font, hs, j);
+        dc.drawText(x, yc, font, hs, j);
         dc.setColor(dim ? 0x606060 : 0x4A5A4F, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + wh, y, font, ":", j);
+        dc.drawText(x + wh, yc, font, ":", j);
         dc.setColor(dim ? 0x9A8530 : 0xF4C430, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(x + wh + wc, y, font, ms, j);
+        dc.drawText(x + wh + wc, yc, font, ms, j);
     }
 
-    // blokken: [{ "m" => minuten, "z" => zone 0-7 }]
-    hidden function drawProfile(dc, w, h, blocks, thin) {
+    // "2 UUR", "1u30" of "45 MIN"
+    hidden function duration(m) {
+        var mm = m.toNumber();
+        if (mm < 60) { return mm + " MIN"; }
+        var hh = mm / 60;
+        var rest = mm % 60;
+        return rest == 0 ? hh + " UUR" : hh + "u" + rest.format("%02d");
+    }
+
+    // Het trainingsprofiel als bergprofiel over de hele breedte, vanaf de onderrand omhoog.
+    // blokken: [{ "m" => minuten, "z" => zone 0-7 }]; boven elk blok een felle rand, daaronder een donkerdere vulling.
+    hidden function drawStage(dc, w, h, yTop, blocks) {
         if (blocks == null || blocks.size() == 0) { return; }
         var total = 0.0;
         for (var i = 0; i < blocks.size(); i++) {
             total += blocks[i]["m"].toFloat();
         }
         if (total <= 0) { return; }
-
-        if (_round) {
-            var cx = w / 2;
-            var cy = h / 2;
-            var edge = w / 2 - 2;
-            var topGap = 5.0;
-            var usable = 360.0 - topGap;
-            var a = topGap / 2;
-            for (var i = 0; i < blocks.size(); i++) {
-                var span = usable * blocks[i]["m"].toFloat() / total;
-                var z = blocks[i]["z"].toNumber();
-                var pen = thin ? 3 : (w * (0.012 + 0.0048 * z)).toNumber();
-                var s = a + 0.6;
-                var e = a + span - 0.6;
-                if (e - s >= 1.0) {
-                    dc.setPenWidth(pen);
-                    dc.setColor(zoneColor(z), Graphics.COLOR_TRANSPARENT);
-                    dc.drawArc(cx, cy, edge - pen / 2, Graphics.ARC_CLOCKWISE, deg(90 - s), deg(90 - e));
-                }
-                a += span;
-            }
-            dc.setPenWidth(1);
-        } else {
-            var x0 = (w * 0.08).toNumber();
-            var width = w - 2 * x0;
-            var base = (h * 0.96).toNumber();
-            var maxH = (h * 0.09).toNumber();
-            var xf = x0.toFloat();
-            for (var i = 0; i < blocks.size(); i++) {
-                var bw = width * blocks[i]["m"].toFloat() / total;
-                var z = blocks[i]["z"].toNumber();
-                var bh = thin ? 3 : (3 + (maxH - 3) * z / 7.0).toNumber();
-                dc.setColor(zoneColor(z), Graphics.COLOR_TRANSPARENT);
-                dc.fillRectangle(xf.toNumber(), base - bh, (bw - 2).toNumber() < 1 ? 1 : (bw - 2).toNumber(), bh);
-                xf += bw;
-            }
+        var maxH = h - yTop - 4;
+        var zmax = 1;
+        for (var i = 0; i < blocks.size(); i++) {
+            if (blocks[i]["z"].toNumber() > zmax) { zmax = blocks[i]["z"].toNumber(); }
+        }
+        var xf = 0.0;
+        for (var i = 0; i < blocks.size(); i++) {
+            var bw = w * blocks[i]["m"].toFloat() / total;
+            var z = blocks[i]["z"].toNumber();
+            var bh = (maxH * (0.3 + 0.7 * z / zmax.toFloat())).toNumber();
+            if (bh > maxH) { bh = maxH; }
+            var x = xf.toNumber();
+            var wi = (xf + bw).toNumber() - x - 2;
+            if (wi < 1) { wi = 1; }
+            dc.setColor(dimColor(zoneColor(z)), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, h - bh, wi, bh);
+            dc.setColor(zoneColor(z), Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, h - bh, wi, 4);
+            xf += bw;
         }
     }
 
-    // Geen training (of nog geen data): een dun groen randje
-    hidden function drawRest(dc, w, h) {
-        dc.setColor(0x2C6A3A, Graphics.COLOR_TRANSPARENT);
-        dc.setPenWidth(3);
-        if (_round) {
-            dc.drawCircle(w / 2, h / 2, w / 2 - 4);
-        } else {
-            dc.drawLine((w * 0.08).toNumber(), (h * 0.96).toNumber(), (w * 0.92).toNumber(), (h * 0.96).toNumber());
-        }
-        dc.setPenWidth(1);
+    hidden function dimColor(c) {
+        var r = ((c >> 16) & 0xFF) * 38 / 100;
+        var g = ((c >> 8) & 0xFF) * 38 / 100;
+        var b = (c & 0xFF) * 38 / 100;
+        return (r << 16) | (g << 8) | b;
     }
 }
