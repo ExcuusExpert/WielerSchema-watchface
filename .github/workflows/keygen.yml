@@ -1,0 +1,12 @@
+name: Maak developer key
+on: workflow_dispatch
+jobs:
+  keygen:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          openssl genrsa -out key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in key.pem -out developer_key -nocrypt
+          echo "KOPIEER-DE-REGEL-HIERONDER"
+          base64 -w0 developer_key
+          echo
