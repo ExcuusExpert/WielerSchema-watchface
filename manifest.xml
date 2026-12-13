@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <iq:manifest version="3" xmlns:iq="http://www.garmin.com/xml/connectiq">
-  <iq:application id="cb45ca089cf8402b882ffb11f5a7a7ff" type="watchface" name="@Strings.AppName" entry="WielerFaceApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.1.0">
+  <iq:application id="c99909380973417dac43c59faec20ec1" type="watchface" name="@Strings.AppName" entry="WielerFaceApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.1.0">
     <iq:products>
       <iq:product id="fenix6"/>
       <iq:product id="fenix6s"/>
